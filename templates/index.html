@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simple Task App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body class="bg-gray-100 min-h-screen p-4">
+    <div class="max-w-2xl mx-auto">
+      <h1 class="text-3xl font-bold mb-8 text-center">Simple Task App</h1>
+
+      <!-- Add Task Form -->
+      <div class="bg-white p-6 rounded-lg shadow mb-6">
+        <form id="taskForm" class="space-y-4">
+          <input
+            type="text"
+            id="title"
+            placeholder="Task title"
+            required
+            class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <textarea
+            id="description"
+            placeholder="Description (optional)"
+            rows="2"
+            class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          ></textarea>
+          <button
+            type="submit"
+            class="w-full bg-blue-500 text-white p-3 rounded-lg hover:bg-blue-600"
+          >
+            Add Task
+          </button>
+        </form>
+      </div>
+
+      <!-- Tasks List -->
+      <div class="space-y-4" id="tasksList">
+        {% for task in tasks %}
+        <div
+          class="task-item bg-white p-4 rounded-lg shadow flex items-center space-x-4"
+          data-id="{{ task.id }}"
+        >
+          <input
+            type="checkbox"
+            {%
+            if
+            task.completed
+            %}checked{%
+            endif
+            %}
+            class="task-checkbox h-5 w-5 text-blue-500"
+            onchange="toggleTask({{ task.id }}, this.checked)"
+          />
+          <div class="flex-1">
+            <h3
+              class="font-medium {% if task.completed %}line-through text-gray-500{% endif %}"
+            >
+              {{ task.title }}
+            </h3>
+            {% if task.description %}
+            <p
+              class="text-sm text-gray-600 {% if task.completed %}line-through{% endif %}"
+            >
+              {{ task.description }}
+            </p>
+            {% endif %}
+          </div>
+          <button
+            onclick="deleteTask({{ task.id }})"
+            class="text-red-500 hover:text-red-700"
+          >
+            Delete
+          </button>
+        </div>
+        {% endfor %} {% if not tasks %}
+        <div class="text-center text-gray-500 py-8">
+          No tasks yet. Add one above!
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <script>
+      // Add task
+      document
+        .getElementById("taskForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const title = document.getElementById("title").value;
+          const description = document.getElementById("description").value;
+
+          const response = await fetch("/api/tasks", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title, description }),
+          });
+
+          if (response.ok) {
+            location.reload();
+          }
+        });
+
+      // Toggle task
+      async function toggleTask(id, completed) {
+        await fetch(`/api/tasks/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ completed }),
+        });
+
+        const item = document.querySelector(`[data-id="${id}"]`);
+        const title = item.querySelector("h3");
+        const desc = item.querySelector("p");
+
+        if (completed) {
+          title.classList.add("line-through", "text-gray-500");
+          if (desc) desc.classList.add("line-through");
+        } else {
+          title.classList.remove("line-through", "text-gray-500");
+          if (desc) desc.classList.remove("line-through");
+        }
+      }
+
+      // Delete task
+      async function deleteTask(id) {
+        if (confirm("Delete this task?")) {
+          const response = await fetch(`/api/tasks/${id}`, {
+            method: "DELETE",
+          });
+          if (response.ok) {
+            document.querySelector(`[data-id="${id}"]`).remove();
+          }
+        }
+      }
+    </script>
+  </body>
+</html>
